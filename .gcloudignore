@@ -1,0 +1,16 @@
+.git
+__pycache__
+*.pyc
+venv/
+data/
+mlruns/
+notebooks/
+tests/
+*.tar
+Dockerfile.mlflow
+Dockerfile.api
+docker-compose.yml
+download_dataset.py
+explore_dataset.py
+prepare_dataset.py
+read_classes.py

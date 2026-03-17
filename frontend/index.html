@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LSM Classifier — Lengua de Señas Mexicana</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #12121a;
+    --surface2: #1a1a26;
+    --border: #2a2a3a;
+    --text: #e8e6f0;
+    --text-muted: #8b89a0;
+    --accent: #6c5ce7;
+    --accent-glow: rgba(108, 92, 231, 0.3);
+    --success: #00d2a0;
+    --success-glow: rgba(0, 210, 160, 0.2);
+    --coral: #ff6b6b;
+    --amber: #ffa94d;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .grain {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+  }
+
+  .glow-orb {
+    position: fixed;
+    width: 600px;
+    height: 600px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    top: -200px;
+    right: -200px;
+    pointer-events: none;
+    animation: float 8s ease-in-out infinite;
+  }
+
+  .glow-orb-2 {
+    position: fixed;
+    width: 400px;
+    height: 400px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 210, 160, 0.1) 0%, transparent 70%);
+    bottom: -100px;
+    left: -100px;
+    pointer-events: none;
+    animation: float 10s ease-in-out infinite reverse;
+  }
+
+  @keyframes float {
+    0%, 100% { transform: translate(0, 0); }
+    50% { transform: translate(30px, 20px); }
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    position: relative;
+    z-index: 1;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 48px;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 24px;
+  }
+
+  .badge::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--success);
+    box-shadow: 0 0 8px var(--success);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 12px;
+    background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  .subtitle {
+    font-size: 17px;
+    color: var(--text-muted);
+    font-weight: 300;
+    max-width: 500px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .upload-zone {
+    background: var(--surface);
+    border: 2px dashed var(--border);
+    border-radius: 20px;
+    padding: 60px 40px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+
+  .upload-zone:hover {
+    border-color: var(--accent);
+    background: var(--surface2);
+    box-shadow: 0 0 40px var(--accent-glow);
+  }
+
+  .upload-zone.dragover {
+    border-color: var(--success);
+    box-shadow: 0 0 60px var(--success-glow);
+    transform: scale(1.01);
+  }
+
+  .upload-zone.has-image {
+    padding: 20px;
+  }
+
+  .upload-icon {
+    width: 64px;
+    height: 64px;
+    margin: 0 auto 20px;
+    border-radius: 16px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+  }
+
+  .upload-text {
+    font-size: 16px;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .upload-hint {
+    font-size: 13px;
+    color: var(--text-muted);
+    opacity: 0.6;
+  }
+
+  #preview-container {
+    display: none;
+  }
+
+  #preview-container.visible {
+    display: block;
+  }
+
+  #preview-img {
+    max-width: 100%;
+    max-height: 350px;
+    border-radius: 12px;
+    object-fit: contain;
+  }
+
+  #file-input { display: none; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 14px;
+    padding: 16px 36px;
+    font-family: 'Outfit', sans-serif;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    width: 100%;
+    max-width: 400px;
+    margin: 0 auto;
+    display: flex;
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 30px var(--accent-glow);
+  }
+
+  .btn:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  .btn-loading {
+    position: relative;
+  }
+
+  .btn-loading::after {
+    content: '';
+    width: 20px;
+    height: 20px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin {
+    to { transform: rotate(360deg); }
+  }
+
+  .results {
+    display: none;
+    margin-top: 40px;
+    animation: slideUp 0.5s ease;
+  }
+
+  .results.visible {
+    display: block;
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 32px;
+    margin-bottom: 20px;
+  }
+
+  .prediction-main {
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .prediction-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .prediction-word {
+    font-size: clamp(36px, 6vw, 56px);
+    font-weight: 700;
+    color: var(--success);
+    text-transform: capitalize;
+    margin-bottom: 12px;
+  }
+
+  .confidence-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--success-glow);
+    border: 1px solid rgba(0, 210, 160, 0.3);
+    border-radius: 100px;
+    padding: 8px 20px;
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    color: var(--success);
+  }
+
+  .top3-title {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    font-family: 'Space Mono', monospace;
+    margin-bottom: 16px;
+  }
+
+  .top3-item {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .top3-item:last-child { border-bottom: none; }
+
+  .top3-rank {
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .top3-rank.r1 { background: rgba(0, 210, 160, 0.15); color: var(--success); }
+  .top3-rank.r2 { background: rgba(108, 92, 231, 0.15); color: var(--accent); }
+  .top3-rank.r3 { background: rgba(255, 169, 77, 0.15); color: var(--amber); }
+
+  .top3-name {
+    flex: 1;
+    font-size: 16px;
+    font-weight: 500;
+    text-transform: capitalize;
+  }
+
+  .top3-bar-container {
+    flex: 2;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .top3-bar-bg {
+    flex: 1;
+    height: 8px;
+    background: var(--surface2);
+    border-radius: 4px;
+    overflow: hidden;
+  }
+
+  .top3-bar {
+    height: 100%;
+    border-radius: 4px;
+    transition: width 1s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .top3-bar.b1 { background: var(--success); }
+  .top3-bar.b2 { background: var(--accent); }
+  .top3-bar.b3 { background: var(--amber); }
+
+  .top3-pct {
+    font-family: 'Space Mono', monospace;
+    font-size: 13px;
+    color: var(--text-muted);
+    min-width: 50px;
+    text-align: right;
+  }
+
+  .tech-strip {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 48px;
+  }
+
+  .tech-tag {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+  }
+
+  .error-msg {
+    display: none;
+    background: rgba(255, 107, 107, 0.1);
+    border: 1px solid rgba(255, 107, 107, 0.3);
+    border-radius: 12px;
+    padding: 16px 20px;
+    color: var(--coral);
+    font-size: 14px;
+    text-align: center;
+    margin-top: 16px;
+  }
+
+  .error-msg.visible { display: block; }
+
+  @media (max-width: 600px) {
+    .container { padding: 24px 16px; }
+    .upload-zone { padding: 40px 20px; }
+    .result-card { padding: 24px 16px; }
+    .top3-bar-container { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="grain"></div>
+<div class="glow-orb"></div>
+<div class="glow-orb-2"></div>
+
+<div class="container">
+  <header>
+    <div class="badge">modelo activo</div>
+    <h1>Lengua de Señas Mexicana</h1>
+    <p class="subtitle">Clasificador de 50 palabras de LSM usando EfficientNet-B0 con transfer learning</p>
+  </header>
+
+  <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+    <div id="upload-placeholder">
+      <p class="upload-text">Arrastra una imagen o haz clic para seleccionar</p>
+      <p class="upload-hint">JPG, PNG — imágenes de señas de la LSM</p>
+    </div>
+    <div id="preview-container">
+      <img id="preview-img" alt="Preview">
+    </div>
+    <input type="file" id="file-input" accept="image/*">
+  </div>
+
+  <button class="btn" id="predict-btn" disabled onclick="predict()">
+    <span id="btn-text">Clasificar seña</span>
+  </button>
+
+  <div class="error-msg" id="error-msg"></div>
+
+  <div class="results" id="results">
+    <div class="result-card">
+      <div class="prediction-main">
+        <div class="prediction-label">Predicción</div>
+        <div class="prediction-word" id="pred-word">—</div>
+        <div class="confidence-badge">
+          <span id="pred-confidence">0%</span> confianza
+        </div>
+      </div>
+
+      <div class="top3-title">Top predicciones</div>
+      <div id="top3-list"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  const API_URL = 'https://lsm-api-v7p2mqvarq-uc.a.run.app';
+
+  const uploadZone = document.getElementById('upload-zone');
+  const fileInput = document.getElementById('file-input');
+  const previewContainer = document.getElementById('preview-container');
+  const previewImg = document.getElementById('preview-img');
+  const uploadPlaceholder = document.getElementById('upload-placeholder');
+  const predictBtn = document.getElementById('predict-btn');
+  const btnText = document.getElementById('btn-text');
+  const resultsDiv = document.getElementById('results');
+  const errorMsg = document.getElementById('error-msg');
+
+  let selectedFile = null;
+
+  // Drag & drop
+  uploadZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    uploadZone.classList.add('dragover');
+  });
+
+  uploadZone.addEventListener('dragleave', () => {
+    uploadZone.classList.remove('dragover');
+  });
+
+  uploadZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    uploadZone.classList.remove('dragover');
+    if (e.dataTransfer.files.length) {
+      handleFile(e.dataTransfer.files[0]);
+    }
+  });
+
+  fileInput.addEventListener('change', (e) => {
+    if (e.target.files.length) {
+      handleFile(e.target.files[0]);
+    }
+  });
+
+  function handleFile(file) {
+    if (!file.type.startsWith('image/')) {
+      showError('Por favor selecciona una imagen válida');
+      return;
+    }
+    selectedFile = file;
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      previewImg.src = e.target.result;
+      previewContainer.classList.add('visible');
+      uploadPlaceholder.style.display = 'none';
+      uploadZone.classList.add('has-image');
+      predictBtn.disabled = false;
+      resultsDiv.classList.remove('visible');
+      errorMsg.classList.remove('visible');
+    };
+    reader.readAsDataURL(file);
+  }
+
+  async function predict() {
+    if (!selectedFile) return;
+
+    predictBtn.disabled = true;
+    predictBtn.classList.add('btn-loading');
+    btnText.textContent = 'Analizando...';
+    errorMsg.classList.remove('visible');
+    resultsDiv.classList.remove('visible');
+
+    try {
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      const response = await fetch(`${API_URL}/predict`, {
+        method: 'POST',
+        body: formData
+      });
+
+      if (!response.ok) throw new Error(`Error ${response.status}`);
+
+      const data = await response.json();
+      showResults(data);
+    } catch (err) {
+      showError('Error al conectar con la API. Intenta de nuevo.');
+      console.error(err);
+    } finally {
+      predictBtn.disabled = false;
+      predictBtn.classList.remove('btn-loading');
+      btnText.textContent = 'Clasificar seña';
+    }
+  }
+
+  function showResults(data) {
+    document.getElementById('pred-word').textContent = data.prediction.replace(/_/g, ' ');
+    document.getElementById('pred-confidence').textContent = (data.confidence * 100).toFixed(1) + '%';
+
+    const top3List = document.getElementById('top3-list');
+    top3List.innerHTML = '';
+
+    const colors = ['r1', 'r2', 'r3'];
+    const bars = ['b1', 'b2', 'b3'];
+    const maxConf = data.top_3[0].confidence;
+
+    data.top_3.forEach((item, i) => {
+      const pct = (item.confidence * 100).toFixed(1);
+      const barWidth = (item.confidence / maxConf * 100).toFixed(0);
+
+      top3List.innerHTML += `
+        <div class="top3-item">
+          <div class="top3-rank ${colors[i]}">${i + 1}</div>
+          <div class="top3-name">${item.letter.replace(/_/g, ' ')}</div>
+          <div class="top3-bar-container">
+            <div class="top3-bar-bg">
+              <div class="top3-bar ${bars[i]}" style="width: 0%"></div>
+            </div>
+            <div class="top3-pct">${pct}%</div>
+          </div>
+        </div>
+      `;
+    });
+
+    resultsDiv.classList.add('visible');
+
+    // Animate bars
+    setTimeout(() => {
+      document.querySelectorAll('.top3-bar').forEach((bar, i) => {
+        const width = (data.top_3[i].confidence / maxConf * 100).toFixed(0);
+        bar.style.width = width + '%';
+      });
+    }, 100);
+  }
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('visible');
+  }
+</script>
+</body>
+</html>
